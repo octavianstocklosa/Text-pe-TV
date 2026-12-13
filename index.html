@@ -138,9 +138,9 @@
   $('inapoi').onclick = function () { trimite('/inapoi', false); };
 
   // Cat sta textul pe ecran inainte ca televizorul sa revina la ce era.
-  var DURATE = [[10, '10 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [0, 'Rămâne']];
+  var DURATE = [[1, '1 s'], [3, '3 s'], [10, '10 s'], [60, '1 min'], [0, 'Rămâne']];
   var durata = parseInt(get(KEY_DUR), 10);
-  if (isNaN(durata)) { durata = 30; }
+  if (!DURATE.some(function (d) { return d[0] === durata; })) { durata = 10; }
   DURATE.forEach(function (d) {
     var b = document.createElement('button');
     b.textContent = d[1];
