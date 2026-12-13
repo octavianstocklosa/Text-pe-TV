@@ -163,6 +163,25 @@
 
   arataEcran();
   deseneazaRecente();
+
+  // Actualizare automata: daca pe server e o versiune mai noua decat cea din memoria telefonului, reincarca pagina.
+  // La fiecare modificare a paginii se schimba numarul de aici SI cel din version.txt.
+  var VERSIUNE = '5';
+  try {
+    fetch('version.txt?' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : VERSIUNE; })
+      .then(function (v) {
+        v = String(v).replace(/\s+/g, '');
+        var incercat = null;
+        try { incercat = sessionStorage.getItem('textpetv.reincarcat'); } catch (e) {}
+        if (v && v !== VERSIUNE && incercat !== v) {
+          try { sessionStorage.setItem('textpetv.reincarcat', v); } catch (e) {}
+          fetch(location.href.split('#')[0], { cache: 'reload' })
+            .then(function () { location.reload(); }, function () { location.reload(); });
+        }
+      })
+      .catch(function () {});
+  } catch (e) {}
 })();
 </script>
 </body>
