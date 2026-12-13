@@ -37,6 +37,11 @@
   #recente h2 { font-size:13px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; margin:0 0 6px; }
   #recente .item { padding:11px 2px; border-top:1px solid var(--line); font-size:16px; color:#cfcabd;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .durate { flex-wrap:wrap; gap:6px; }
+  .durate span { font-size:13px; color:var(--dim); flex:0 0 100%; }
+  .durate button { padding:10px 4px; font-size:15px; white-space:nowrap; }
+  .mici button { font-size:15px; white-space:nowrap; padding:14px 6px; }
+  .durate button.on { background:var(--ink); color:#000; border-color:var(--ink); }
   #setup { display:none; flex-direction:column; gap:12px; margin-top:8px; }
   #setup p { margin:0; color:var(--dim); font-size:16px; line-height:1.4; }
   #setup input { font:500 17px ui-monospace, Menlo, monospace; padding:14px; border-radius:14px;
@@ -62,9 +67,11 @@
 <div id="lucru">
   <textarea id="text" placeholder="Scrie aici…" autofocus></textarea>
   <div class="rand"><button id="trimite">Trimite pe TV</button></div>
-  <div class="rand">
+  <div class="rand durate" id="durate"><span>Stă pe ecran</span></div>
+  <div class="rand mici">
+    <button id="inapoi">Înapoi</button>
     <button id="sterge">Ecran negru</button>
-    <button id="info">Arată codul QR</button>
+    <button id="info">Cod QR</button>
   </div>
   <div id="recente"></div>
   <div id="canal"></div>
@@ -73,7 +80,7 @@
 <script>
 (function () {
   'use strict';
-  var KEY_TOPIC = 'textpetv.canal', KEY_REC = 'textpetv.recente';
+  var KEY_TOPIC = 'textpetv.canal', KEY_REC = 'textpetv.recente', KEY_DUR = 'textpetv.durata';
   var $ = function (id) { return document.getElementById(id); };
   var elText = $('text'), elStare = $('stare'), elTrimite = $('trimite'), elRec = $('recente');
 
@@ -112,7 +119,9 @@
   function trimite(mesaj, eText) {
     if (!topic || !mesaj) { return; }
     elTrimite.disabled = true; stare('se trimite…');
-    fetch('https://ntfy.sh/' + encodeURIComponent(topic), { method: 'POST', body: mesaj })
+    // durata calatoreste ca eticheta (t30 = 30 de secunde); fara eticheta textul ramane pe ecran
+    var q = (eText && durata > 0) ? '?tags=t' + durata : '';
+    fetch('https://ntfy.sh/' + encodeURIComponent(topic) + q, { method: 'POST', body: mesaj })
       .then(function (r) {
         if (r.status === 429) { throw new Error('prea multe mesaje, încearcă mai târziu'); }
         if (!r.ok) { throw new Error('eroare ' + r.status); }
@@ -126,6 +135,23 @@
   elTrimite.onclick = function () { trimite(elText.value.replace(/^\s+|\s+$/g, ''), true); elText.focus(); };
   $('sterge').onclick = function () { trimite('/sterge', false); };
   $('info').onclick = function () { trimite('/info', false); };
+  $('inapoi').onclick = function () { trimite('/inapoi', false); };
+
+  // Cat sta textul pe ecran inainte ca televizorul sa revina la ce era.
+  var DURATE = [[10, '10 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [0, 'Rămâne']];
+  var durata = parseInt(get(KEY_DUR), 10);
+  if (isNaN(durata)) { durata = 30; }
+  DURATE.forEach(function (d) {
+    var b = document.createElement('button');
+    b.textContent = d[1];
+    if (d[0] === durata) { b.className = 'on'; }
+    b.onclick = function () {
+      durata = d[0]; set(KEY_DUR, String(durata));
+      Array.prototype.forEach.call($('durate').querySelectorAll('button'), function (x) { x.className = ''; });
+      b.className = 'on';
+    };
+    $('durate').appendChild(b);
+  });
   $('canalOk').onclick = function () {
     topic = curat($('canalInput').value);
     if (topic) { set(KEY_TOPIC, topic); arataEcran(); elText.focus(); }
